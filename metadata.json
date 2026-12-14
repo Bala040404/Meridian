@@ -1,0 +1,6 @@
+{
+  "name": "Meridian",
+  "description": "Minimalist geography learning game featuring capitals, interactive continent maps, cities, flags, and a country atlas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

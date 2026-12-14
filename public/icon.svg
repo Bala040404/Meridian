@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080D1F" />
+      <stop offset="55%" stop-color="#13204F" />
+      <stop offset="100%" stop-color="#6B2168" />
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#F472B6" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <circle cx="118" cy="116" r="3" fill="#93C5FD" opacity="0.7" />
+  <circle cx="394" cy="128" r="2.5" fill="#F9A8D4" opacity="0.8" />
+  <circle cx="378" cy="390" r="3" fill="#F472B6" opacity="0.65" />
+  <circle cx="132" cy="382" r="2" fill="#BAE6FD" opacity="0.6" />
+  <g fill="none" stroke="url(#ring)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="256" r="118" />
+    <ellipse cx="256" cy="256" rx="58" ry="118" />
+    <line x1="142" y1="256" x2="370" y2="256" />
+    <path d="M164 196 Q256 216 348 196" />
+    <path d="M164 316 Q256 296 348 316" />
+  </g>
+  <circle cx="302" cy="216" r="16" fill="#F472B6" />
+</svg>
