@@ -25,11 +25,16 @@ export type QuizSection =
   | 'india-districts';
 
 export type AppTab = QuizSection | 'learn';
+export type QuizPlayMode = 'identify' | 'locate';
 export type ContinentFilter = 'All' | Continent;
 export type IndiaFilter = '28 States' | 'All (States & UTs)' | (typeof INDIA_ZONES)[number];
 export type TamilNaduFilter = 'All' | (typeof TN_ZONES)[number];
 export type SectionFilter = string;
 export type QuestionStatus = 'unanswered' | 'answered' | 'revealed';
+
+export function supportsLocateMode(section: QuizSection): boolean {
+  return section !== 'capitals' && section !== 'india-capitals';
+}
 
 export interface QuizQuestion {
   id: string;
@@ -50,11 +55,14 @@ export interface QuizQuestion {
 
 export interface QuizRoundState {
   section: QuizSection;
+  playMode: QuizPlayMode;
   filter: SectionFilter;
   questions: QuizQuestion[];
   currentIndex: number;
   status: QuestionStatus;
   selectedOption: string | null;
+  selectedRegionId: string | null;
+  selectedRegionName: string | null;
   correctCount: number;
   revealedCount: number;
   streak: number;
@@ -95,6 +103,29 @@ export function formatFilterLabel(section: QuizSection, filter: SectionFilter): 
     return getIndianStateById(filter)?.name ?? filter;
   }
   return filter;
+}
+
+export function getQuestionPrompt(question: QuizQuestion, playMode: QuizPlayMode): string {
+  if (playMode !== 'locate' || !supportsLocateMode(question.section)) {
+    return question.prompt;
+  }
+
+  switch (question.section) {
+    case 'map':
+      return `Locate ${question.targetCountry?.name ?? question.correctAnswer} on the ${question.targetCountry?.continent ?? question.subjectLabel} map`;
+    case 'india-map':
+      return `Locate ${question.targetState?.name ?? question.correctAnswer} on the India map`;
+    case 'tn-districts':
+      return `Locate ${question.targetDistrict?.name ?? question.correctAnswer} on the Tamil Nadu map`;
+    case 'india-districts':
+      return `Locate ${question.targetIndianDistrict?.name ?? question.correctAnswer} on the ${question.targetIndianDistrict?.stateName ?? question.subjectLabel} map`;
+    case 'cities':
+      return `Click the country containing ${question.cityName ?? question.subjectLabel} on the ${question.targetCountry?.continent ?? 'continent'} map`;
+    case 'flags':
+      return `Locate this flag's country on the ${question.targetCountry?.continent ?? question.subjectLabel} map`;
+    default:
+      return question.prompt;
+  }
 }
 
 export function shuffleWithRng<T>(items: readonly T[], rng: () => number = Math.random): T[] {
@@ -366,15 +397,20 @@ export function createRoundState(
   section: QuizSection,
   filter: SectionFilter = getDefaultFilterForSection(section),
   count = 10,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  playMode: QuizPlayMode = 'identify'
 ): QuizRoundState {
+  const effectivePlayMode: QuizPlayMode = supportsLocateMode(section) ? playMode : 'identify';
   return {
     section,
+    playMode: effectivePlayMode,
     filter,
     questions: generateDeck(section, filter, count, rng),
     currentIndex: 0,
     status: 'unanswered',
     selectedOption: null,
+    selectedRegionId: null,
+    selectedRegionName: null,
     correctCount: 0,
     revealedCount: 0,
     streak: 0,
@@ -397,6 +433,35 @@ export function submitAnswer(state: QuizRoundState, option: string): QuizRoundSt
     ...state,
     status: 'answered',
     selectedOption: option,
+    selectedRegionId: null,
+    selectedRegionName: null,
+    correctCount: isCorrect ? state.correctCount + 1 : state.correctCount,
+    streak: nextStreak,
+    bestStreak: Math.max(state.bestStreak, nextStreak),
+  };
+}
+
+export function submitMapSelection(
+  state: QuizRoundState,
+  regionId: string,
+  regionName?: string
+): QuizRoundState {
+  if (state.finished || state.status !== 'unanswered' || state.playMode !== 'locate') {
+    return state;
+  }
+  const current = state.questions[state.currentIndex];
+  if (!current) return state;
+
+  const isCorrect = regionId === current.targetId;
+  const nextStreak = isCorrect ? state.streak + 1 : 0;
+  const displayName = regionName?.trim() || regionId;
+
+  return {
+    ...state,
+    status: 'answered',
+    selectedOption: isCorrect ? current.correctAnswer : displayName,
+    selectedRegionId: regionId,
+    selectedRegionName: displayName,
     correctCount: isCorrect ? state.correctCount + 1 : state.correctCount,
     streak: nextStreak,
     bestStreak: Math.max(state.bestStreak, nextStreak),
@@ -411,6 +476,8 @@ export function revealAnswer(state: QuizRoundState): QuizRoundState {
     ...state,
     status: 'revealed',
     selectedOption: null,
+    selectedRegionId: null,
+    selectedRegionName: null,
     revealedCount: state.revealedCount + 1,
     streak: 0,
   };
@@ -431,6 +498,8 @@ export function advanceQuestion(state: QuizRoundState): QuizRoundState {
     currentIndex: state.currentIndex + 1,
     status: 'unanswered',
     selectedOption: null,
+    selectedRegionId: null,
+    selectedRegionName: null,
   };
 }
 

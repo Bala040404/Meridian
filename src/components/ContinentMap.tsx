@@ -26,6 +26,9 @@ interface ContinentMapProps {
   targetCountryId?: string;
   revealed?: boolean;
   targetName?: string;
+  hideTarget?: boolean;
+  wrongRegionId?: string | null;
+  questionKey?: string;
   onSelectRegion?: (id: string, fallbackName?: string) => void;
   tall?: boolean;
 }
@@ -94,6 +97,9 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
   targetCountryId = '',
   revealed = false,
   targetName,
+  hideTarget = false,
+  wrongRegionId = null,
+  questionKey,
   onSelectRegion,
   tall = false,
 }) => {
@@ -121,13 +127,13 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
   // Reset zoom when map mode/continent/state changes, or on each new quiz question
   useEffect(() => {
     setTransform({ zoom: 1, tx: 0, ty: 0 });
-  }, [mode, continent, effectiveStateId]);
+  }, [mode, continent, effectiveStateId, questionKey]);
 
   useEffect(() => {
-    if (!isInteractive) {
+    if (!isInteractive && questionKey === undefined) {
       setTransform({ zoom: 1, tx: 0, ty: 0 });
     }
-  }, [targetCountryId, isInteractive]);
+  }, [targetCountryId, isInteractive, questionKey]);
 
   // Load state district GeoJSON on demand and cache in memory
   useEffect(() => {
@@ -174,7 +180,15 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
     isDistrictMode && loadedStateGeo?.stateId === effectiveStateId ? loadedStateGeo.geo : null;
   const isLoadingDistrictGeo = isDistrictMode && !activeDistrictGeo && !geoError;
 
-  const { paths, targetPath, targetCentroid, targetArea, graticulePath, mapLabel } = useMemo(() => {
+  const {
+    paths,
+    targetPath,
+    wrongPath,
+    targetCentroid,
+    targetArea,
+    graticulePath,
+    mapLabel,
+  } = useMemo(() => {
     let geo: FeatureCollection<Geometry> | null = null;
     let projection: ReturnType<typeof geoNaturalEarth1> | null = null;
     let label = '';
@@ -263,6 +277,7 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
       return {
         paths: [],
         targetPath: '',
+        wrongPath: '',
         targetCentroid: null,
         targetArea: 0,
         graticulePath: '',
@@ -270,9 +285,17 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
       };
     }
 
-    const targetFeature = targetCountryId
-      ? geo.features.find((f) => String(f.id) === targetCountryId)
+    const visibleTargetId = hideTarget ? '' : targetCountryId;
+    const effectiveWrongId =
+      wrongRegionId && wrongRegionId !== targetCountryId ? wrongRegionId : '';
+
+    const targetFeature = visibleTargetId
+      ? geo.features.find((f) => String(f.id) === visibleTargetId)
       : undefined;
+    const wrongFeature = effectiveWrongId
+      ? geo.features.find((f) => String(f.id) === effectiveWrongId)
+      : undefined;
+
     const pathGenerator = geoPath(projection);
     const renderedPaths = geo.features.map((feat, index) => {
       const id = String(feat.id ?? index);
@@ -281,11 +304,13 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
         id,
         name: props.name,
         d: pathGenerator(feat) ?? '',
-        isTarget: Boolean(targetCountryId) && id === targetCountryId,
+        isTarget: Boolean(visibleTargetId) && id === visibleTargetId,
+        isWrong: Boolean(effectiveWrongId) && id === effectiveWrongId,
       };
     });
 
     const tPath = targetFeature ? pathGenerator(targetFeature) ?? '' : '';
+    const wPath = wrongFeature ? pathGenerator(wrongFeature) ?? '' : '';
     const tCentroid = targetFeature ? pathGenerator.centroid(targetFeature) : null;
     const tArea = targetFeature ? pathGenerator.area(targetFeature) : 0;
     const gPath = pathGenerator(geoGraticule10()) ?? '';
@@ -293,15 +318,26 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
     return {
       paths: renderedPaths,
       targetPath: tPath,
+      wrongPath: wPath,
       targetCentroid: tCentroid,
       targetArea: tArea,
       graticulePath: gPath,
       mapLabel: label,
     };
-  }, [mode, continent, effectiveStateId, isDistrictMode, activeDistrictGeo, targetCountryId]);
+  }, [
+    mode,
+    continent,
+    effectiveStateId,
+    isDistrictMode,
+    activeDistrictGeo,
+    targetCountryId,
+    hideTarget,
+    wrongRegionId,
+  ]);
 
   const pivotPoint = useMemo(() => {
     if (
+      !hideTarget &&
       targetCentroid &&
       Number.isFinite(targetCentroid[0]) &&
       Number.isFinite(targetCentroid[1])
@@ -309,7 +345,7 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
       return { x: targetCentroid[0], y: targetCentroid[1] };
     }
     return { x: WIDTH / 2, y: HEIGHT / 2 };
-  }, [targetCentroid]);
+  }, [hideTarget, targetCentroid]);
 
   const handleZoomIn = () => {
     setTransform((prev) =>
@@ -431,7 +467,14 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
     }
 
     if (wasTap && onSelectRegion) {
-      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore if capture was already released
+      }
+      const hit = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element | null);
       const regionEl = hit?.closest('[data-region-id]') as SVGElement | null;
       const regionId = regionEl?.getAttribute('data-region-id');
       if (regionId) {
@@ -442,6 +485,7 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
   };
 
   const showLocatorRing =
+    !hideTarget &&
     Boolean(targetPath) &&
     targetCentroid &&
     Number.isFinite(targetCentroid[0]) &&
@@ -459,7 +503,7 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
       data-testid="continent-map"
       data-mode={mode}
       data-state-id={isDistrictMode ? effectiveStateId : undefined}
-      data-target-id={targetCountryId}
+      data-target-id={hideTarget ? '' : targetCountryId}
       data-zoom={transform.zoom.toFixed(2)}
     >
       <div className="relative">
@@ -503,7 +547,7 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
             {/* Base Regions */}
             <g>
               {paths.map((item) =>
-                item.isTarget ? null : (
+                item.isTarget || item.isWrong ? null : (
                   <path
                     key={item.id}
                     d={item.d}
@@ -521,8 +565,20 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
               )}
             </g>
 
+            {/* Wrongly Clicked Region (Locate on Map feedback) */}
+            {wrongPath && (
+              <path
+                d={wrongPath}
+                data-wrong-region="true"
+                fill="#EC4899"
+                stroke="#FDF2F8"
+                strokeWidth={targetStroke}
+                strokeLinejoin="round"
+              />
+            )}
+
             {/* Highlighted Target Region */}
-            {targetPath && (
+            {!hideTarget && targetPath && (
               <path
                 d={targetPath}
                 data-region-id={isInteractive ? targetCountryId : undefined}
@@ -550,7 +606,7 @@ export const ContinentMap: React.FC<ContinentMapProps> = ({
             )}
 
             {/* Revealed Name Tag inside Map */}
-            {revealed && targetName && targetCentroid && Number.isFinite(targetCentroid[0]) && (
+            {!hideTarget && revealed && targetName && targetCentroid && Number.isFinite(targetCentroid[0]) && (
               <g
                 className="pointer-events-none"
                 transform={`translate(${Math.min(

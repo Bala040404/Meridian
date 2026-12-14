@@ -20,8 +20,11 @@ import {
   filterIndianStates,
   filterTamilNaduDistricts,
   generateDeck,
+  getQuestionPrompt,
   revealAnswer,
   submitAnswer,
+  submitMapSelection,
+  supportsLocateMode,
 } from './quizEngine';
 
 function makeSeededRng(seed = 42): () => number {
@@ -197,4 +200,53 @@ test('atlas filters match world countries, Indian states, Tamil Nadu and all-Ind
   const byKochi = filterAllIndianDistricts('32', 'All', 'ernakulam');
   assert.equal(byKochi.length, 1);
   assert.equal(byKochi[0].stateName, 'Kerala');
+});
+
+test('locate mode supports countries, states, districts, cities, flags and excludes capitals', () => {
+  assert.equal(supportsLocateMode('capitals'), false);
+  assert.equal(supportsLocateMode('india-capitals'), false);
+  assert.equal(supportsLocateMode('map'), true);
+  assert.equal(supportsLocateMode('india-map'), true);
+  assert.equal(supportsLocateMode('tn-districts'), true);
+  assert.equal(supportsLocateMode('india-districts'), true);
+  assert.equal(supportsLocateMode('cities'), true);
+  assert.equal(supportsLocateMode('flags'), true);
+
+  const capRound = createRoundState('capitals', 'All', 5, makeSeededRng(1), 'locate');
+  assert.equal(capRound.playMode, 'identify');
+
+  const inCapRound = createRoundState('india-capitals', '28 States', 5, makeSeededRng(1), 'locate');
+  assert.equal(inCapRound.playMode, 'identify');
+
+  let round = createRoundState('india-map', '28 States', 3, makeSeededRng(9), 'locate');
+  assert.equal(round.playMode, 'locate');
+
+  const q1 = round.questions[0];
+  assert.match(getQuestionPrompt(q1, 'locate'), /^Locate .+ on the India map$/);
+  round = submitMapSelection(round, q1.targetId, q1.correctAnswer);
+  assert.equal(round.status, 'answered');
+  assert.equal(round.correctCount, 1);
+  assert.equal(round.selectedRegionId, q1.targetId);
+
+  round = advanceQuestion(round);
+  assert.equal(round.status, 'unanswered');
+  assert.equal(round.selectedRegionId, null);
+
+  const q2 = round.questions[1];
+  round = submitMapSelection(round, '999', 'Wrong State');
+  assert.equal(round.status, 'answered');
+  assert.equal(round.correctCount, 1);
+  assert.equal(round.selectedRegionId, '999');
+  assert.equal(round.selectedRegionName, 'Wrong State');
+
+  round = advanceQuestion(round);
+  round = revealAnswer(round);
+  assert.equal(round.status, 'revealed');
+  assert.equal(round.revealedCount, 1);
+
+  const districtRound = createRoundState('india-districts', '29', 2, makeSeededRng(3), 'locate');
+  assert.match(
+    getQuestionPrompt(districtRound.questions[0], 'locate'),
+    /^Locate .+ on the Karnataka map$/
+  );
 });

@@ -14,11 +14,15 @@ import {
   getDefaultFilterForSection,
   revealAnswer,
   submitAnswer,
+  submitMapSelection,
+  supportsLocateMode,
   type AppTab,
+  type QuizPlayMode,
   type QuizRoundState,
   type QuizSection,
   type SectionFilter,
 } from './game/quizEngine';
+import { resolveIdentifiedRegion, type AtlasMapKind } from './game/atlasLookup';
 import { TitleScreen } from './components/TitleScreen';
 import { GameView } from './components/GameView';
 import { LearnAtlas, type AtlasInitialContext } from './components/LearnAtlas';
@@ -61,9 +65,10 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<AppTab>('capitals');
+  const [playMode, setPlayMode] = useState<QuizPlayMode>('identify');
   const [filter, setFilter] = useState<SectionFilter>('All');
   const [round, setRound] = useState<QuizRoundState>(() =>
-    createRoundState('capitals', 'All', 10)
+    createRoundState('capitals', 'All', 10, Math.random, 'identify')
   );
   const [atlasContext, setAtlasContext] = useState<AtlasInitialContext | null>(null);
   const [androidModalOpen, setAndroidModalOpen] = useState(false);
@@ -98,12 +103,19 @@ export default function App() {
     };
   }, []);
 
-  const switchSection = (tab: AppTab, customFilter?: SectionFilter) => {
+  const switchSection = (
+    tab: AppTab,
+    customFilter?: SectionFilter,
+    customPlayMode?: QuizPlayMode
+  ) => {
     setActiveTab(tab);
     if (tab !== 'learn') {
       const nextFilter = customFilter ?? getDefaultFilterForSection(tab as QuizSection);
+      const nextMode = supportsLocateMode(tab as QuizSection)
+        ? (customPlayMode ?? playMode)
+        : 'identify';
       setFilter(nextFilter);
-      setRound(createRoundState(tab as QuizSection, nextFilter, 10));
+      setRound(createRoundState(tab as QuizSection, nextFilter, 10, Math.random, nextMode));
     }
   };
 
@@ -118,13 +130,41 @@ export default function App() {
   const handleChangeFilter = (nextFilter: SectionFilter) => {
     setFilter(nextFilter);
     if (activeTab !== 'learn') {
-      setRound(createRoundState(activeTab as QuizSection, nextFilter, 10));
+      const nextMode = supportsLocateMode(activeTab as QuizSection) ? playMode : 'identify';
+      setRound(createRoundState(activeTab as QuizSection, nextFilter, 10, Math.random, nextMode));
     }
+  };
+
+  const handleChangePlayMode = (nextMode: QuizPlayMode) => {
+    setPlayMode(nextMode);
+    if (activeTab !== 'learn') {
+      switchSection(activeTab, filter, nextMode);
+    }
+  };
+
+  const handleSelectMapRegion = (regionId: string, fallbackName?: string) => {
+    setRound((prev) => {
+      const q = prev.questions[prev.currentIndex];
+      let mapKind: AtlasMapKind = 'world';
+      let contextStateId: string | undefined;
+
+      if (prev.section === 'india-map') {
+        mapKind = 'india';
+      } else if (prev.section === 'tn-districts' || prev.section === 'india-districts') {
+        mapKind = 'india-district';
+        contextStateId =
+          q?.targetIndianDistrict?.stateId ??
+          (prev.section === 'tn-districts' ? '33' : undefined);
+      }
+
+      const resolved = resolveIdentifiedRegion(mapKind, regionId, fallbackName, contextStateId);
+      return submitMapSelection(prev, regionId, resolved.name);
+    });
   };
 
   const handleRestartRound = () => {
     if (activeTab !== 'learn') {
-      setRound(createRoundState(activeTab as QuizSection, filter, 10));
+      setRound(createRoundState(activeTab as QuizSection, filter, 10, Math.random, round.playMode));
     }
   };
 
@@ -224,7 +264,9 @@ export default function App() {
                 round={round}
                 onSwitchSection={(nextSec, nextFilter) => switchSection(nextSec, nextFilter)}
                 onChangeFilter={handleChangeFilter}
+                onChangePlayMode={handleChangePlayMode}
                 onSelectOption={(opt) => setRound((prev) => submitAnswer(prev, opt))}
+                onSelectMapRegion={handleSelectMapRegion}
                 onRevealAnswer={() => setRound((prev) => revealAnswer(prev))}
                 onNextQuestion={() => setRound((prev) => advanceQuestion(prev))}
                 onRestartRound={handleRestartRound}
