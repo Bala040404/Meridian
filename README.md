@@ -8,48 +8,15 @@ Minimalist geography learning game and interactive atlas built with **React**, *
 - **India & District Quizzes:** Indian State Capitals, India States Map, and Districts for all 37 Indian States & Union Territories (754 districts, including Tamil Nadu zones).
 - **Interactive Study Atlas:** Clickable World Map, India Map, and per-State District Maps with seamless drill-down navigation and button/pinch zoom.
 - **Offline Ready:** Bundled SVG flags and GeoJSON boundaries, plus PWA support and an offline Capacitor Android APK export kit.
+<img width="575" height="1280" alt="HomeScreen" src="https://github.com/user-attachments/assets/ddc6baaf-d0c7-4bfd-a826-ff09dd86a433" />
+<img width="575" height="1280" alt="CountryGuessser" src="https://github.com/user-attachments/assets/d962c239-d96a-4ab9-aa56-ef8c4e2af87d" />
+<img width="575" height="1280" alt="CapitalGuesser" src="https://github.com/user-attachments/assets/4a79f1ce-8508-4dd2-8375-14a5506ee0db" />
+<img width="575" height="1280" alt="CityGuesser" src="https://github.com/user-attachments/assets/c4ade12e-4b95-4921-a87f-d5ce2627e09e" />
+<img width="1220" height="2712" alt="FlagGuesser" src="https://github.com/user-attachments/assets/8664cebc-95fa-4b56-aade-933180141b77" />
+<img width="1220" height="2712" alt="TamilNaduDistrictQuiz" src="https://github.com/user-attachments/assets/b15db8a0-2fc5-4c15-8586-8184ec347737" />
+<img width="1220" height="2712" alt="LocateOnMap" src="https://github.com/user-attachments/assets/45cabab4-5bb4-4242-90a2-db0e94d70997" />
 
-## Run Locally
 
-```bash
-npm install
-npm run dev
-```
-
-Then open `http://localhost:3000`.
-
-## Push to GitHub
-
-1. Create a repository on GitHub (for example, `meridian`).
-2. Inside this folder, initialize Git and push:
-
-```bash
-git init
-git add .
-git commit -m "Initial commit: Meridian geography app"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin main
-```
-
-### Updating GitHub After Future Changes
-
-Whenever you download an updated `meridian-source-code.zip` after adding new features, extract it over your local repository folder (replacing updated files) and run:
-
-```bash
-git add .
-git commit -m "Update Meridian features"
-git push
-```
-
-## Build Offline Android APK
-
-You can continue using the **Download Android APK Kit (.zip)** button in the app, or build directly from `meridian-android-apk-kit.zip`:
-
-```bash
-export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
-npm install && npx cap add android && npx cap sync android && cd android && ./gradlew assembleDebug
-```
 
 ## Contributing & Open-Source License (GPL-3.0)
 
