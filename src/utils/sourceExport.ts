@@ -1,6 +1,8 @@
 export const SOURCE_INCLUDE_ROOT_FILES = [
   '.env.example',
   '.gitignore',
+  'CONTRIBUTING.md',
+  'LICENSE',
   'index.html',
   'metadata.json',
   'package.json',
@@ -147,6 +149,12 @@ You can continue using the **Download Android APK Kit (.zip)** button in the app
 export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
 npm install && npx cap add android && npx cap sync android && cd android && ./gradlew assembleDebug
 \`\`\`
+
+## Contributing & Open-Source License (GPL-3.0)
+
+Contributions are welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines on opening pull requests.
+
+Meridian is free and open-source software licensed under the **GNU General Public License v3.0** ([LICENSE](./LICENSE)). Any modified or distributed version—including commercial redistribution—must also make its full corresponding source code available under the **GPL-3.0** license.
 
 ## Open-Source Data Attribution
 

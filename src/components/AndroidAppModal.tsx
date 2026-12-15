@@ -1,3 +1,20 @@
+/*
+ * Meridian — Geography Game & Study Atlas
+ * Copyright (C) 2026 Balakumar
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 import React, { useState } from 'react';
 import { Check, Code2, Download, FileArchive, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -173,7 +190,7 @@ export const AndroidAppModal: React.FC<AndroidAppModalProps> = ({ open, onClose 
 
         {/* Open Source & Copyright-Free Provenance */}
         <p className="mt-5 pt-4 border-t border-blue-200/10 text-[11px] leading-relaxed text-blue-200/55">
-          Open-source data: World maps from Natural Earth (Public Domain) · India & Tamil Nadu boundaries via DataMeet / Indian Shapefiles (MIT) · Projection by d3-geo (BSD-3-Clause) · Flags via flag-icons (MIT).
+          Code licensed under GNU GPL-3.0 · World maps from Natural Earth (Public Domain) · India & Tamil Nadu boundaries via DataMeet / Indian Shapefiles (MIT) · Projection by d3-geo (BSD-3-Clause) · Flags via flag-icons (MIT).
         </p>
       </div>
     </div>

@@ -9,10 +9,12 @@ import {
   shouldSkipSourceEntry,
 } from './sourceExport';
 
-test('source export includes React/TypeScript source, configs, and bundled map/flag assets', () => {
+test('source export includes React/TypeScript source, configs, license, and bundled map/flag assets', () => {
   assert.ok(SOURCE_INCLUDE_ROOT_FILES.includes('package.json'));
   assert.ok(SOURCE_INCLUDE_ROOT_FILES.includes('tsconfig.json'));
   assert.ok(SOURCE_INCLUDE_ROOT_FILES.includes('server.ts'));
+  assert.ok(SOURCE_INCLUDE_ROOT_FILES.includes('LICENSE'));
+  assert.ok(SOURCE_INCLUDE_ROOT_FILES.includes('CONTRIBUTING.md'));
   assert.deepEqual([...SOURCE_INCLUDE_DIRS], ['src', 'public']);
 
   assert.equal(shouldSkipSourceEntry('src/App.tsx', false), false);
@@ -53,4 +55,6 @@ test('gitignore builder and README builder produce clean GitHub-ready files', ()
   assert.ok(readme.includes('git push -u origin main'));
   assert.ok(readme.includes('npm run dev'));
   assert.ok(readme.includes('ANDROID_HOME'));
+  assert.ok(readme.includes('GPL-3.0'));
+  assert.ok(readme.includes('CONTRIBUTING.md'));
 });

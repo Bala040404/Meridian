@@ -1,7 +1,9 @@
 {
-  "name": "react-example",
+  "name": "Meridian",
+  "author": "Balakumar",
   "private": true,
   "version": "0.0.0",
+  "license": "GPL-3.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
